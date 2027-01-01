@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <vector>
 
 namespace {
@@ -101,13 +102,22 @@ bool read_csr(
 }
 
 void print_usage(const char* program) {
-    std::fprintf(stderr, "Usage: %s <matrix> <vector>\n", program);
+    std::fprintf(
+        stderr,
+        "Usage: %s <matrix> <vector> [serial|openmp]\n",
+        program);
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 3) {
+    if (argc < 3 || argc > 4) {
+        print_usage(argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    const bool use_openmp = argc == 4 && std::strcmp(argv[3], "openmp") == 0;
+    if (argc == 4 && !use_openmp && std::strcmp(argv[3], "serial") != 0) {
         print_usage(argv[0]);
         return EXIT_FAILURE;
     }
@@ -135,13 +145,23 @@ int main(int argc, char** argv) {
     }
 
     std::vector<double> result(static_cast<std::size_t>(row_count));
-    csr_spmv::spmv_serial(
-        row_count,
-        row_ptr.data(),
-        col_idx.data(),
-        matrix_values.data(),
-        vector_values.data(),
-        result.data());
+    if (use_openmp) {
+        csr_spmv::spmv_openmp(
+            row_count,
+            row_ptr.data(),
+            col_idx.data(),
+            matrix_values.data(),
+            vector_values.data(),
+            result.data());
+    } else {
+        csr_spmv::spmv_serial(
+            row_count,
+            row_ptr.data(),
+            col_idx.data(),
+            matrix_values.data(),
+            vector_values.data(),
+            result.data());
+    }
 
     FILE* output = std::fopen("answer_serial.mtx", "wb");
     if (output == nullptr) {
