@@ -1,0 +1,7 @@
+# Local build and reproduction products
+build/
+artifacts/
+__pycache__/
+*.pyc
+CSR_SPMV_b_probe.exe
+answer_serial.mtx
